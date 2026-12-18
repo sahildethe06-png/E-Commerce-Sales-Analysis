@@ -1,0 +1,15 @@
+PROJECT NOTES – E-COMMERCE SALES ANALYSIS
+
+How revenue is calculated:
+Revenue = quantity * unit_price for each order item.
+The main sales KPIs filter orders to order_status = 'Delivered'.
+This is a deliberate business rule for completed merchandise sales.
+
+Why order_items stores unit_price:
+Product catalogue prices can change. Storing the sale-time price in order_items preserves the price charged for that particular order.
+
+Why payment analysis is separate:
+A payment can be Pending, Failed, Paid or Refunded. Payment status is not identical to order fulfillment status. Analyze both fields rather than assuming every order total is paid revenue.
+
+Important limitation:
+The sample dataset is small and fictional. It is designed to demonstrate SQL techniques, not to support statistically meaningful commercial conclusions.

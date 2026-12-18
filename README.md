@@ -67,3 +67,22 @@ The sample data is fictional and intended for learning. It is not live company d
 
 ## Suggested GitHub Repository Description
 "An intermediate MySQL analytics project exploring e-commerce revenue, product performance, customer purchasing behavior, monthly sales trends, and payment insights using joins, CTEs, subqueries, and window functions."
+
+## Deploy to Streamlit Community Cloud
+
+1. Push this repository to GitHub.
+2. Create a publicly reachable MySQL database (for example Aiven, Railway, or another managed MySQL provider).
+3. Run `01_create_database_and_tables.sql` and `02_insert_sample_data.sql` in that database.
+4. Open Streamlit Community Cloud and deploy the repository with `app.py` as the entrypoint.
+5. In the app settings, add a secrets section in TOML format:
+
+```toml
+[mysql]
+host = "your-mysql-host"
+port = 3306
+database = "ecommerce_analytics"
+user = "your-mysql-user"
+password = "your-mysql-password"
+```
+
+Do not commit the real password or `.streamlit/secrets.toml`. The app will display a setup message until secrets are configured.

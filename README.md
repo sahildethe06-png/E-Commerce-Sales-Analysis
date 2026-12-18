@@ -74,7 +74,8 @@ The sample data is fictional and intended for learning. It is not live company d
 2. Create a publicly reachable MySQL database (for example Aiven, Railway, or another managed MySQL provider).
 3. Run `01_create_database_and_tables.sql` and `02_insert_sample_data.sql` in that database.
 4. Open Streamlit Community Cloud and deploy the repository with `app.py` as the entrypoint.
-5. In the app settings, add a secrets section in TOML format:
+5. With no MySQL secrets, the app automatically uses the project's built-in sample data.
+6. To use MySQL instead, add a secrets section in TOML format:
 
 ```toml
 [mysql]

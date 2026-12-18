@@ -1,4 +1,7 @@
 import datetime
+import re
+import sqlite3
+from pathlib import Path
 
 import mysql.connector
 import pandas as pd
@@ -22,20 +25,50 @@ def get_database_config():
 @st.cache_resource
 def get_connection():
     config = get_database_config()
-    if config is None:
-        raise RuntimeError("Database secrets are not configured.")
-    return mysql.connector.connect(
-        host=config["host"],
-        port=int(config.get("port", 3306)),
-        database=config["database"],
-        user=config["user"],
-        password=config["password"],
+    if config is not None:
+        return mysql.connector.connect(
+            host=config["host"],
+            port=int(config.get("port", 3306)),
+            database=config["database"],
+            user=config["user"],
+            password=config["password"],
+        )
+
+    connection = sqlite3.connect(":memory:", check_same_thread=False)
+    project_root = Path(__file__).resolve().parent
+
+    schema_sql = (project_root / "01_create_database_and_tables.sql").read_text()
+    schema_sql = re.sub(r"^CREATE DATABASE.*$", "", schema_sql, flags=re.MULTILINE)
+    schema_sql = re.sub(r"^USE .*;$", "", schema_sql, flags=re.MULTILINE)
+    schema_sql = re.sub(
+        r"\bINT\s+AUTO_INCREMENT\s+PRIMARY\s+KEY\b",
+        "INTEGER PRIMARY KEY",
+        schema_sql,
     )
+    schema_sql = re.sub(r"ENUM\([^)]*\)", "VARCHAR", schema_sql)
+    connection.executescript(schema_sql)
+
+    sample_sql = (project_root / "02_insert_sample_data.sql").read_text()
+    sample_sql = re.sub(r"^USE .*;$", "", sample_sql, flags=re.MULTILINE)
+    connection.executescript(sample_sql)
+    return connection
 
 
 @st.cache_data(ttl=300)
 def run_query(query, params=None):
     connection = get_connection()
+    if get_database_config() is None:
+        sqlite_query = query.replace("%s", "?")
+        sqlite_query = sqlite_query.replace(
+            "DATE_FORMAT(o.order_date, '%%Y-%%m')",
+            "strftime('%Y-%m', o.order_date)",
+        )
+        sqlite_query = sqlite_query.replace(
+            "DATE_FORMAT(o.order_date, '%%Y-%%m')",
+            "strftime('%Y-%m', o.order_date)",
+        )
+        return pd.read_sql_query(sqlite_query, connection, params=params)
+
     try:
         return pd.read_sql(query, connection, params=params)
     except mysql.connector.Error:
@@ -50,13 +83,9 @@ def money(value):
 st.title("E-Commerce Sales Analysis")
 
 config = get_database_config()
-if config is None:
-    st.warning("Database secrets are not configured.")
-    st.info(
-        "In Streamlit Cloud, open **App settings → Secrets** and add "
-        "the MySQL connection values from `.streamlit/secrets.toml.example`."
-    )
-    st.stop()
+demo_mode = config is None
+if demo_mode:
+    st.info("Demo mode: displaying the project's built-in sample data.")
 
 try:
     bounds = run_query(
@@ -192,7 +221,7 @@ try:
         "for Delivered orders only. Payment totals include Paid transactions separately."
     )
 
-except mysql.connector.Error as error:
-    st.error("Could not connect to MySQL or run the dashboard queries.")
+except (mysql.connector.Error, sqlite3.Error) as error:
+    st.error("Could not connect to the database or run the dashboard queries.")
     st.code(str(error))
 

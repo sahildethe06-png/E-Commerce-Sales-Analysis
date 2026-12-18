@@ -12,6 +12,15 @@ FROM payments
 WHERE payment_date BETWEEN %s AND %s
 GROUP BY payment_method
 ORDER BY paid_amount DESC
+payment_query = """
+SELECT
+    payment_method,
+    COUNT(*) AS transactions,
+    SUM(CASE WHEN payment_status = 'Paid' THEN amount ELSE 0 END) AS paid_amount
+FROM payments
+WHERE payment_date BETWEEN %s AND %s
+GROUP BY payment_method
+ORDER BY paid_amount DESC
 """
 payments = run_query(payment_query, (start_date, end_date))
 
